@@ -20,7 +20,7 @@
    ```bash
    git fetch upstream --tags
    git checkout -b neko/core-<major.minor> <upstream-tag>
-   git cherry-pick d7f1a286 6e4b34cb a0546e7e 4d157043
+   git cherry-pick a08f56986 3d0cf8aed 72966baf0 d8e3be739
    ```
 
    若某个补丁与上游冲突，按上表目的重新适配，保持补丁数量少且职责单一。
