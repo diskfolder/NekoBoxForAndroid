@@ -641,15 +641,14 @@ fun buildConfig(
             }
         }
 
-        dns.servers.add(buildDNSServer("local", "dns-local").apply {
-            detour = TAG_DIRECT
-        })
+        // sing-box 1.13+ rejects detour to an empty direct outbound;
+        // empty detour uses the built-in direct dialer with the configured resolver.
+        dns.servers.add(buildDNSServer("local", "dns-local"))
 
         directDNS.firstOrNull().let {
             dns.servers.add(buildDNSServer(
                 it ?: throw Exception("No direct DNS, check your settings!"), "dns-direct"
             ).apply {
-                detour = TAG_DIRECT
                 domain_resolver = DomainResolveOptions().apply {
                     server = "dns-local"
                 }
