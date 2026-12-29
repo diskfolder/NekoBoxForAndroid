@@ -1,7 +1,9 @@
 package moe.matsuri.nb4a
 
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.ktx.isIpAddressV6
 import moe.matsuri.nb4a.SingBoxOptions.RuleSet
+import java.net.URI
 
 object SingBoxOptionsUtil {
 
@@ -160,4 +162,67 @@ fun SingBoxOptions.Rule_DefaultOptions.checkEmpty(): Boolean {
     //
     if (!_hack_custom_config.isNullOrBlank()) return false
     return true
+}
+
+fun buildDNSServer(address: String, tag: String): SingBoxOptions.DNSServerOptions {
+    val raw = address.trim()
+    return SingBoxOptions.DNSServerOptions().apply {
+        this.tag = tag
+        when {
+            raw == "local" -> type = "local"
+            raw == "fakeip" -> type = "fakeip"
+            raw.startsWith("dhcp://") -> {
+                type = "dhcp"
+                raw.removePrefix("dhcp://")
+                    .takeIf { it.isNotBlank() && it != "auto" }
+                    ?.let { interface_ = it }
+            }
+
+            raw.startsWith("rcode://") -> {
+                throw IllegalArgumentException("rcode DNS server is no longer supported: $raw")
+            }
+
+            else -> parseRemoteDNSServer(raw, this)
+        }
+    }
+}
+
+private fun parseRemoteDNSServer(raw: String, options: SingBoxOptions.DNSServerOptions) {
+    val normalized = when {
+        raw.contains("://") -> raw
+        raw.isIpAddressV6() -> "udp://[${raw.trim()}]"
+        else -> "udp://$raw"
+    }
+    val uri = try {
+        URI(normalized)
+    } catch (e: Exception) {
+        throw IllegalArgumentException("invalid DNS server address: $raw", e)
+    }
+    val scheme = uri.scheme?.lowercase() ?: "udp"
+    require(scheme in setOf("udp", "tcp", "tls", "quic", "https", "h3")) {
+        "unsupported DNS server scheme: $raw"
+    }
+    val host = uri.host?.removeSurrounding("[", "]")
+    require(!host.isNullOrBlank()) { "invalid DNS server address: $raw" }
+    options.type = scheme
+    options.server = host
+    if (uri.port > 0) {
+        options.server_port = uri.port
+    }
+    if ((scheme == "https" || scheme == "h3") && !uri.path.isNullOrBlank() && uri.path != "/dns-query") {
+        options.path = uri.path
+    }
+}
+
+fun SingBoxOptions.DNSRule_DefaultOptions.routeTo(server: String, strategy: String? = null) {
+    action = "route"
+    this.server = server
+    if (!strategy.isNullOrBlank()) {
+        this.strategy = strategy
+    }
+}
+
+fun SingBoxOptions.DNSRule_DefaultOptions.predefinedRcode(rcode: String) {
+    action = "predefined"
+    this.rcode = rcode
 }

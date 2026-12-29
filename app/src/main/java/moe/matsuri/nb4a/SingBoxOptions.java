@@ -111,6 +111,8 @@ public class SingBoxOptions {
 
         public List<Inbound> inbounds;
 
+        public List<SingBoxOption> endpoints;
+
         public List<SingBoxOption> outbounds;
 
         public RouteOptions route;
@@ -172,6 +174,8 @@ public class SingBoxOptions {
         public NTPOptions ntp;
 
         public List<Inbound> inbounds;
+
+        public List<SingBoxOption> endpoints;
 
         public List<Outbound> outbounds;
 
@@ -312,8 +316,6 @@ public class SingBoxOptions {
 
         public Boolean reverse_mapping;
 
-        public DNSFakeIPOptions fakeip;
-
         // Generate note: nested type DNSClientOptions
         public String strategy;
 
@@ -321,7 +323,7 @@ public class SingBoxOptions {
 
         public Boolean disable_expire;
 
-        public Boolean independent_cache;
+        public Long cache_capacity;
 
         // End of public DNSClientOptions ;
 
@@ -329,19 +331,28 @@ public class SingBoxOptions {
 
     public static class DNSServerOptions extends SingBoxOption {
 
+        public String type;
+
         public String tag;
 
-        public String address;
+        public String server;
 
-        public String address_resolver;
+        public Integer server_port;
 
-        public String address_strategy;
+        public String path;
 
-        public Long address_fallback_delay;
+        public OutboundTLSOptions tls;
 
-        public String strategy;
+        public DomainResolveOptions domain_resolver;
 
         public String detour;
+
+        public String inet4_range;
+
+        public String inet6_range;
+
+        @SerializedName("interface")
+        public String interface_;
 
     }
 
@@ -353,17 +364,7 @@ public class SingBoxOptions {
 
         public Boolean disable_expire;
 
-        public Boolean independent_cache;
-
-    }
-
-    public static class DNSFakeIPOptions extends SingBoxOption {
-
-        public Boolean enabled;
-
-        public String inet4_range;
-
-        public String inet6_range;
+        public Long cache_capacity;
 
     }
 
@@ -1044,6 +1045,22 @@ public class SingBoxOptions {
 
     }
 
+    public static class DomainResolveOptions extends SingBoxOption {
+
+        public String server;
+
+        public String strategy;
+
+        public Long timeout;
+
+        public Boolean disable_cache;
+
+        public Boolean disable_optimistic_cache;
+
+        public Integer rewrite_ttl;
+
+    }
+
     public static class RouteOptions extends SingBoxOption {
 
         public List<Rule> rules;
@@ -1062,6 +1079,8 @@ public class SingBoxOptions {
         public String default_interface;
 
         public Integer default_mark;
+
+        public DomainResolveOptions default_domain_resolver;
 
     }
 
@@ -1234,18 +1253,21 @@ public class SingBoxOptions {
         // Generate note: Listable
         public List<Integer> user_id;
 
-        // Generate note: Listable
-        public List<String> outbound;
-
         public String clash_mode;
 
         public Boolean invert;
+
+        public String action;
+
+        public String strategy;
 
         public String server;
 
         public Boolean disable_cache;
 
         public Integer rewrite_ttl;
+
+        public String rcode;
 
     }
 
@@ -2778,12 +2800,9 @@ public class SingBoxOptions {
 
     public static class WireGuardPeer extends SingBoxOption {
 
-        // Generate note: nested type ServerOptions
-        public String server;
+        public String address;
 
-        public Integer server_port;
-
-        // End of public ServerOptions ;
+        public Integer port;
 
         public String public_key;
 
@@ -2792,8 +2811,10 @@ public class SingBoxOptions {
         // Generate note: Listable
         public List<String> allowed_ips;
 
-        // Generate note: Base64 String
-        public String reserved;
+        public Integer persistent_keepalive_interval;
+
+        // Generate note: Listable
+        public List<Integer> reserved;
 
     }
 
@@ -2804,20 +2825,11 @@ public class SingBoxOptions {
         public Integer mtu;
 
         // Generate note: Listable
-        public List<String> inet4_address;
-
-        // Generate note: Listable
-        public List<String> inet6_address;
+        public List<String> address;
 
         public Boolean auto_route;
 
         public Boolean strict_route;
-
-        // Generate note: Listable
-        public List<String> inet4_route_address;
-
-        // Generate note: Listable
-        public List<String> inet6_route_address;
 
         // Generate note: Listable
         public List<String> include_interface;
@@ -2846,24 +2858,11 @@ public class SingBoxOptions {
         // Generate note: Listable
         public List<String> exclude_package;
 
-        public Boolean endpoint_independent_nat;
-
         public Long udp_timeout;
 
         public String stack;
 
         public TunPlatformOptions platform;
-
-        // Generate note: nested type InboundOptions
-        public Boolean sniff;
-
-        public Boolean sniff_override_destination;
-
-        public Long sniff_timeout;
-
-        public String domain_strategy;
-
-        // End of public InboundOptions ;
 
     }
 
@@ -2959,22 +2958,7 @@ public class SingBoxOptions {
 
         public Long udp_timeout;
 
-        public Boolean proxy_protocol;
-
-        public Boolean proxy_protocol_accept_no_header;
-
         public String detour;
-
-        // Generate note: nested type InboundOptions
-        public Boolean sniff;
-
-        public Boolean sniff_override_destination;
-
-        public Long sniff_timeout;
-
-        public String domain_strategy;
-
-        // End of public InboundOptions ;
 
         // End of public ListenOptions ;
 
@@ -3084,22 +3068,7 @@ public class SingBoxOptions {
 
         public Long udp_timeout;
 
-        public Boolean proxy_protocol;
-
-        public Boolean proxy_protocol_accept_no_header;
-
         public String detour;
-
-        // Generate note: nested type InboundOptions
-        public Boolean sniff;
-
-        public Boolean sniff_override_destination;
-
-        public Long sniff_timeout;
-
-        public String domain_strategy;
-
-        // End of public InboundOptions ;
 
         // End of public ListenOptions ;
 
@@ -3851,7 +3820,15 @@ public class SingBoxOptions {
 
     }
 
-    public static class Outbound_WireGuardOptions extends Outbound {
+    public static class Endpoint extends SingBoxOption {
+
+        public String type;
+
+        public String tag;
+
+    }
+
+    public static class Endpoint_WireGuardOptions extends Endpoint {
 
         // Generate note: nested type DialerOptions
         public String detour;
@@ -3876,43 +3853,30 @@ public class SingBoxOptions {
 
         public Boolean udp_fragment;
 
-
         public String domain_strategy;
 
         public Long fallback_delay;
 
         // End of public DialerOptions ;
 
-        public Boolean system_interface;
+        public Boolean system;
 
-        public String interface_name;
-
-        // Generate note: Listable
-        public List<String> local_address;
-
-        public String private_key;
-
-        public List<WireGuardPeer> peers;
-
-        // Generate note: nested type ServerOptions
-        public String server;
-
-        public Integer server_port;
-
-        // End of public ServerOptions ;
-
-        public String peer_public_key;
-
-        public String pre_shared_key;
-
-        // Generate note: Base64 String
-        public String reserved;
-
-        public Integer workers;
+        public String name;
 
         public Integer mtu;
 
-        public String network;
+        // Generate note: Listable
+        public List<String> address;
+
+        public String private_key;
+
+        public Integer listen_port;
+
+        public List<WireGuardPeer> peers;
+
+        public Long udp_timeout;
+
+        public Integer workers;
 
     }
 
@@ -4456,6 +4420,8 @@ public class SingBoxOptions {
 
         public String outbound;
 
+        public String strategy;
+
     }
 
     public static class DNSRule_DefaultOptions extends DNSRule {
@@ -4521,18 +4487,21 @@ public class SingBoxOptions {
         // Generate note: Listable
         public List<Integer> user_id;
 
-        // Generate note: Listable
-        public List<String> outbound;
-
         public String clash_mode;
 
         public Boolean invert;
+
+        public String action;
+
+        public String strategy;
 
         public String server;
 
         public Boolean disable_cache;
 
         public Integer rewrite_ttl;
+
+        public String rcode;
 
     }
 
