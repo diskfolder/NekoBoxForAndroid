@@ -766,25 +766,37 @@ object RawUpdater : GroupUpdater() {
                 }
 
                 json.has("outbounds") -> {
-                    return json.getJSONArray("outbounds")
+                    val outbounds = json.getJSONArray("outbounds")
                         .filterIsInstance<JSONObject>()
-                        .mapNotNull {
-                            val ty = it.getStr("type")
-                            if (ty == null || ty == "" ||
-                                ty == "dns" || ty == "block" || ty == "direct" || ty == "selector" || ty == "urltest"
-                            ) {
-                                null
-                            } else {
-                                it
-                            }
-                        }.map {
-                            ConfigBean().apply {
-                                applyDefaultValues()
-                                type = 1
-                                config = it.toStringPretty()
-                                name = it.getStr("tag")
-                            }
+                    // Group outbounds reference other outbounds by tag and
+                    // cannot be split into separate profiles; import the
+                    // whole configuration as a custom one instead.
+                    if (outbounds.any { it.getStr("type") == "loadbalance" }) {
+                        return listOf(ConfigBean().apply {
+                            applyDefaultValues()
+                            type = 0
+                            config = json.toStringPretty()
+                            name = outbounds.firstOrNull { it.getStr("type") == "loadbalance" }
+                                ?.getStr("tag") ?: "loadbalance"
+                        })
+                    }
+                    outbounds.mapNotNull {
+                        val ty = it.getStr("type")
+                        if (ty == null || ty == "" ||
+                            ty == "dns" || ty == "block" || ty == "direct" || ty == "selector" || ty == "urltest"
+                        ) {
+                            null
+                        } else {
+                            it
                         }
+                    }.map {
+                        ConfigBean().apply {
+                            applyDefaultValues()
+                            type = 1
+                            config = it.toStringPretty()
+                            name = it.getStr("tag")
+                        }
+                    }
                 }
 
                 json.has("server") && json.has("server_port") -> {
